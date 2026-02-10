@@ -1,0 +1,152 @@
+﻿<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>バックパックバトル風</title>
+  <style>
+    :root {
+      --bg1:#f3f8ff; --bg2:#dbeafe; --panel:#fff; --line:#cbd5e1;
+      --text:#0f172a; --sub:#334155; --accent:#2563eb; --good:#16a34a; --bad:#dc2626;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; min-height:100vh; color:var(--text);
+      background:linear-gradient(145deg,var(--bg1),var(--bg2));
+      font-family:"Yu Gothic UI",sans-serif; padding:14px; position:relative; overflow-x:hidden;
+    }
+    body::before{content:"";position:fixed;right:-120px;top:-140px;width:520px;height:520px;border-radius:50%;background:radial-gradient(circle,rgba(37,99,235,.22),rgba(37,99,235,0) 68%);pointer-events:none;z-index:0}
+    body::after{content:"";position:fixed;left:-130px;bottom:-180px;width:620px;height:620px;border-radius:50%;background:radial-gradient(circle,rgba(14,165,233,.16),rgba(14,165,233,0) 70%);pointer-events:none;z-index:0}
+    .app{width:min(1280px,100%);margin:0 auto;display:grid;grid-template-columns:1.2fr 1fr;gap:14px;position:relative;z-index:1}
+    .panel{background:linear-gradient(180deg,rgba(255,255,255,.92),rgba(255,255,255,.84));backdrop-filter:blur(6px);border:1px solid rgba(148,163,184,.5);border-radius:14px;padding:12px;box-shadow:0 14px 30px rgba(15,23,42,.12)}
+    h1,h2{margin:0 0 8px} h1{font-size:clamp(1.08rem,2.6vw,1.5rem)} h2{font-size:clamp(.95rem,2vw,1.2rem);color:#0c4a6e}
+    .hud{display:grid;grid-template-columns:repeat(7,minmax(72px,1fr));gap:8px;margin-bottom:10px}
+    .stat{border:1px solid var(--line);border-radius:10px;background:#f8fbff;text-align:center;padding:8px 6px;font-size:.9rem;font-weight:800;line-height:1.2}
+    .bag-wrap{border:1px solid var(--line);border-radius:12px;background:#f8fbff;padding:10px;overflow:auto}
+    .board{position:relative;margin:0 auto}
+    .cells{position:absolute;inset:0;display:grid;gap:7px;z-index:1}
+    .cell{width:64px;height:64px;border:1px solid var(--line);border-radius:8px;background:#fff}
+    .cell.ok{border:2px solid var(--good);background:#ecfdf3}.cell.ng{border:2px solid var(--bad);background:#fef2f2}
+    .items{position:absolute;inset:0;z-index:2;pointer-events:none}
+    .item{position:absolute;border:1px solid #94a3b8;border-radius:10px;background:linear-gradient(165deg,#ffffff,#eef2ff 55%,#e0ecff);box-shadow:0 6px 14px rgba(15,23,42,.18);display:grid;place-items:center;font-size:1.65rem;cursor:grab;pointer-events:auto;user-select:none}
+    .item.sel{outline:2px solid #0ea5e9;outline-offset:1px}.item.sell{outline:2px solid #ef4444;outline-offset:1px}
+    .item .name{position:absolute;top:2px;left:5px;font-size:.64rem;font-weight:700;border-radius:4px;padding:0 4px;background:rgba(255,255,255,.84)}
+    .item .meta{position:absolute;right:5px;bottom:2px;font-size:.62rem;font-weight:700;border-radius:4px;padding:0 4px;background:#f1f5f9;border:1px solid #cbd5e1}
+    .item.t2 .meta,.item.t3 .meta{border-color:#f59e0b;background:#fde68a;color:#7c2d12}.item.t3 .meta{border-color:#a855f7;background:#f3e8ff;color:#581c87}
+    .pending{margin-top:8px;border:1px dashed #60a5fa;border-radius:8px;background:#eff6ff;color:#0c4a6e;padding:7px 9px;font-size:.86rem;font-weight:700;min-height:2.2em}
+    .hint{margin-top:8px;color:var(--sub);font-size:.88rem;line-height:1.5}
+    .btn-row{margin-top:10px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+    button{border:none;border-radius:10px;padding:9px 10px;color:#fff;font-weight:800;cursor:pointer;background:var(--accent)} button.alt{background:#475569} button.warn{background:#b91c1c}
+    .shop-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+    .shop-card{border:1px solid #bfd2ea;border-radius:12px;background:linear-gradient(180deg,#f8fbff,#eef5ff);padding:8px;display:grid;gap:6px;box-shadow:0 6px 14px rgba(30,64,175,.08)}.shop-card.sel{border:2px solid #0ea5e9;background:linear-gradient(180deg,#e7f7ff,#dff3ff)}
+    .top{display:flex;justify-content:space-between;align-items:center;font-size:.92rem;font-weight:800;gap:6px}.meta-txt{color:var(--sub);font-size:.82rem;line-height:1.35;min-height:4.2em}
+    .tag{display:inline-block;border:1px solid #93c5fd;background:#eff6ff;border-radius:999px;padding:1px 6px;font-size:.68rem;margin-right:4px}
+    .battle{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}.line{display:grid;gap:6px;margin-bottom:8px}.bar{height:11px;border-radius:999px;overflow:hidden;background:#e2e8f0}
+    .fill{height:100%;transition:width .12s linear}.fill.p{background:var(--good)}.fill.e{background:var(--bad)}
+    .log{background:#0f172a;color:#e2e8f0;border-radius:10px;min-height:200px;max-height:280px;overflow:auto;padding:8px;white-space:pre-line;font-family:Consolas,"Courier New",monospace;font-size:.84rem;line-height:1.45}
+    @media (max-width:980px){.hud{grid-template-columns:repeat(4,minmax(70px,1fr))}.btn-row{grid-template-columns:repeat(2,1fr)}}
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="panel">
+      <h1>バックパックバトル風 ミニゲーム</h1>
+      <div class="hud">
+        <div class="stat">ラウンド<br><span id="round">1</span></div><div class="stat">フェーズ<br><span id="phase">準備</span></div><div class="stat">ゴールド<br><span id="gold">10</span></div><div class="stat">HP<br><span id="hp">40</span></div><div class="stat">勝利<br><span id="wins">0</span></div><div class="stat">敗北<br><span id="losses">0</span></div><div class="stat">空き<br><span id="free">24</span></div>
+      </div>
+      <h2>バックパック (8 x <span id="bagRowsLabel">3</span>)</h2>
+      <div class="bag-wrap"><div id="board" class="board"><div id="cells" class="cells"></div><div id="items" class="items"></div></div></div>
+      <div id="pending" class="pending"></div>
+      <div class="btn-row"><button id="fightBtn">戦闘スタート</button><button id="mergeBtn" class="alt">合成</button><button id="sellBtn" class="warn">売却モード OFF</button><button id="rerollBtn" class="alt">リロール (1G)</button><button id="lockBtn" class="alt">ショップ固定 OFF</button><button id="bagBtn" class="alt">バッグ拡張 (4G)</button></div>
+      <div class="btn-row"><button id="resetBtn" class="alt">リセット</button></div>
+      <div class="hint">Rで回転。初期8x3、拡張で最大8x7。毒短剣と毒瓶を追加済み。</div>
+    </section>
+    <section class="panel">
+      <h2>ショップ</h2><div id="shop" class="shop-grid"></div>
+      <div class="hint">毒系: 毒短剣/毒弓/毒瓶/毒オーブ/毒トーテムを追加。</div>
+      <section class="battle"><div class="line"><div>あなた: <span id="pStat"></span></div><div class="bar"><div id="pBar" class="fill p" style="width:100%"></div></div></div><div class="line"><div>敵: <span id="eStat"></span></div><div class="bar"><div id="eBar" class="fill e" style="width:100%"></div></div></div><div id="log" class="log"></div></section>
+    </section>
+  </main>
+  <script>
+    const BAG_COLS=8,BASE_ROWS=3,MAX_ROWS=7,CELL=64,GAP=7,MAX_TIER=3;
+    const ITEMS=[
+      {id:"sword",name:"剣",icon:"🗡️",w:1,h:2,cost:4,sell:2,tags:["weapon"],atk:7.4,cd:1.03,crit:.14,critMul:1.85,desc:"安定した近接武器"},
+      {id:"dagger",name:"短剣",icon:"🔪",w:1,h:1,cost:3,sell:2,tags:["weapon"],atk:4.2,cd:.62,crit:.1,multi:.18,desc:"手数型。低確率で連撃"},
+      {id:"poison_dagger",name:"毒短剣",icon:"☠️",w:1,h:1,cost:4,sell:2,tags:["weapon","poison"],atk:3.8,cd:.7,poison:1.2,desc:"攻撃時に毒を付与"},
+      {id:"poison_bow",name:"毒弓",icon:"🏹",w:2,h:1,cost:6,sell:3,tags:["weapon","poison"],atk:5.9,cd:.9,crit:.12,poison:1.5,desc:"遠距離で毒をばらまく"},
+      {id:"bow",name:"弓",icon:"🏹",w:2,h:1,cost:5,sell:3,tags:["weapon"],atk:6.2,cd:.92,crit:.2,desc:"矢筒隣接で速度強化"},
+      {id:"axe",name:"斧",icon:"🪓",w:1,h:2,cost:6,sell:3,tags:["weapon"],atk:10,cd:1.35,bleed:1.4,desc:"高火力。出血付与"},
+      {id:"spear",name:"槍",icon:"🗡",w:2,h:1,cost:5,sell:3,tags:["weapon"],atk:5.8,cd:.86,armorPen:.2,desc:"防御貫通あり"},
+      {id:"shield",name:"盾",icon:"🛡️",w:2,h:1,cost:4,sell:2,tags:["armor"],armor:5,desc:"防御アップ"},
+      {id:"helmet",name:"ヘルメット",icon:"⛑️",w:1,h:1,cost:3,sell:2,tags:["armor"],armor:2,hp:6,desc:"HPと防御"},
+      {id:"stone",name:"岩",icon:"🪨",w:2,h:2,cost:6,sell:4,tags:["armor"],hp:14,armor:2,desc:"高耐久"},
+      {id:"apple",name:"りんご",icon:"🍎",w:1,h:1,cost:2,sell:1,tags:["heal"],regen:1.3,desc:"毎秒回復"},
+      {id:"potion",name:"ポーション",icon:"🧪",w:1,h:2,cost:4,sell:2,tags:["heal"],burstHeal:12,desc:"HP半分で1回回復"},
+      {id:"spikes",name:"トゲ",icon:"📌",w:1,h:1,cost:2,sell:1,tags:["thorns"],thorns:2,desc:"被弾時反射"},
+      {id:"gloves",name:"手袋",icon:"🧤",w:1,h:1,cost:3,sell:2,tags:["speed"],haste:.12,desc:"全体速度アップ"},
+      {id:"whetstone",name:"砥石",icon:"🧱",w:1,h:1,cost:3,sell:2,tags:["support"],weaponBuff:2,desc:"隣接武器ATK+2"},
+      {id:"quiver",name:"矢筒",icon:"🧺",w:1,h:2,cost:4,sell:2,tags:["support"],bowBuff:.2,desc:"隣接弓 速度+20%"},
+      {id:"venom_bottle",name:"毒瓶",icon:"🧴",w:1,h:2,cost:4,sell:2,tags:["support","poison"],poisonBuff:.8,desc:"隣接武器の毒量を強化"},
+      {id:"poison_orb",name:"毒オーブ",icon:"🟢",w:1,h:1,cost:5,sell:3,tags:["support","poison"],poisonBuff:1.2,desc:"隣接武器の毒量を大幅強化"},
+      {id:"toxic_totem",name:"毒トーテム",icon:"🗿",w:1,h:2,cost:5,sell:3,tags:["support","poison"],poisonAura:.6,desc:"毎秒、敵に毒を与えるオーラ"}
+    ];
+    const RARITY=[{name:"ふつう",p:.62,costMul:1,tier:1},{name:"レア",p:.3,costMul:1.28,tier:1},{name:"エピック",p:.08,costMul:1.68,tier:2}];
+    const el=id=>document.getElementById(id),els={round:el("round"),phase:el("phase"),gold:el("gold"),hp:el("hp"),wins:el("wins"),losses:el("losses"),free:el("free"),cells:el("cells"),items:el("items"),pending:el("pending"),shop:el("shop"),fightBtn:el("fightBtn"),mergeBtn:el("mergeBtn"),sellBtn:el("sellBtn"),rerollBtn:el("rerollBtn"),lockBtn:el("lockBtn"),bagBtn:el("bagBtn"),resetBtn:el("resetBtn"),pBar:el("pBar"),eBar:el("eBar"),pStat:el("pStat"),eStat:el("eStat"),log:el("log"),board:el("board"),bagRowsLabel:el("bagRowsLabel")};
+    let state={},fighting=false,sellMode=false,dragUid=null,dragShopSid=null,selectedUid=null,pendingBuy=null;
+    const uid=()=>Math.random().toString(36).slice(2,10),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+    const addLog=m=>{els.log.textContent+=m+"\n";els.log.scrollTop=els.log.scrollHeight;},clearLog=()=>els.log.textContent="";
+    const itemDef=id=>ITEMS.find(x=>x.id===id),tagLabel=t=>({weapon:"武器",armor:"防具",heal:"回復",thorns:"反射",speed:"速度",support:"補助",poison:"毒"}[t]||t),dims=(d,r)=>r?{w:d.h,h:d.w}:{w:d.w,h:d.h};
+    const rowsNow=()=>BASE_ROWS+(state.bagAdd||0),bagExpandCost=()=>[4,6,9,12][state.bagAdd||0]??12,itemPrice=(d,t,m)=>Math.max(1,Math.round(d.cost*(t===3?2.8:t===2?1.64:1)*m));
+    const overlap=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
+    const near=(a,b)=>((a.x+a.w===b.x||b.x+b.w===a.x)&&!(a.y+a.h<=b.y||b.y+b.h<=a.y))||((a.y+a.h===b.y||b.y+b.h===a.y)&&!(a.x+a.w<=b.x||b.x+b.w<=a.x));
+    const dmgArmor=(raw,armor,pen=0)=>Math.max(.35,raw*(100/(100+Math.max(0,armor*(1-pen))*7)));
+
+    function initState(){return{round:1,phase:"準備",gold:10,hp:40,maxHp:40,wins:0,losses:0,shopLocked:false,bagAdd:0,placed:[],shop:[]}}
+    function applyBoardRows(){const rows=rowsNow(),w=BAG_COLS*CELL+(BAG_COLS-1)*GAP,h=rows*CELL+(rows-1)*GAP;els.board.style.width=w+"px";els.board.style.height=h+"px";els.cells.style.gridTemplateColumns=`repeat(${BAG_COLS}, ${CELL}px)`;els.cells.style.gridTemplateRows=`repeat(${rows}, ${CELL}px)`;els.cells.style.gap=GAP+"px";els.bagRowsLabel.textContent=rows}
+    function pickRarity(){const r=Math.random();let a=0;for(const row of RARITY){a+=row.p;if(r<=a)return row}return RARITY[0]}
+    function rollShopItem(){const d=ITEMS[Math.floor(Math.random()*ITEMS.length)],rr=pickRarity();return{sid:uid(),itemId:d.id,tier:rr.tier,rarity:rr.name,costMul:rr.costMul,rotated:false,value:itemPrice(d,rr.tier,rr.costMul)}}
+    function rollShop(force=false){if(!force&&state.shopLocked&&state.shop.length)return;state.shop=[rollShopItem(),rollShopItem(),rollShopItem(),rollShopItem()];pendingBuy=null}
+    function rerollShop(){if(state.gold<1){addLog("ゴールド不足");return}state.gold-=1;state.shopLocked=false;rollShop(true);renderShop();updatePending();updateHud()}
+    function canPlaceAt(x,y,w,h,ignore=null){if(x<0||y<0||x+w>BAG_COLS||y+h>rowsNow())return false;const r={x,y,w,h};for(const it of state.placed){if(ignore&&it.uid===ignore)continue;if(overlap(r,it))return false}return true}
+    function findFitNear(x,y,w,h,ignore=null){for(const [nx,ny] of [[x,y],[x-1,y],[x+1,y],[x,y-1],[x,y+1],[x-1,y-1],[x+1,y+1],[x-1,y+1],[x+1,y-1]])if(canPlaceAt(nx,ny,w,h,ignore))return{x:nx,y:ny};return null}
+    function rotatePending(){if(!pendingBuy)return false;pendingBuy.rotated=!pendingBuy.rotated;renderShop();updatePending();return true}
+    function rotateSelected(){if(!selectedUid)return false;const it=state.placed.find(x=>x.uid===selectedUid);if(!it)return false;const nw=it.h,nh=it.w;if(canPlaceAt(it.x,it.y,nw,nh,it.uid)){it.w=nw;it.h=nh;it.rotated=!it.rotated;renderBagItems();return true}const f=findFitNear(it.x,it.y,nw,nh,it.uid);if(!f){addLog("回転できる場所がない");return false}it.x=f.x;it.y=f.y;it.w=nw;it.h=nh;it.rotated=!it.rotated;renderBagItems();return true}
+    function placePendingAt(x,y){if(!pendingBuy||fighting)return;const d=itemDef(pendingBuy.itemId),dm=dims(d,pendingBuy.rotated);if(state.gold<pendingBuy.value){addLog("ゴールド不足");return}if(!canPlaceAt(x,y,dm.w,dm.h)){addLog("そこには置けない");return}state.gold-=pendingBuy.value;state.placed.push({uid:uid(),itemId:d.id,tier:pendingBuy.tier,x,y,w:dm.w,h:dm.h,rotated:pendingBuy.rotated});addLog("購入: "+d.name);state.shop=state.shop.map(s=>s.sid===pendingBuy.sid?rollShopItem():s);pendingBuy=null;autoMerge();renderShop();renderBagItems();updatePending();updateHud()}
+    function moveItem(id,x,y){const it=state.placed.find(v=>v.uid===id);if(!it||!canPlaceAt(x,y,it.w,it.h,id))return;it.x=x;it.y=y;renderBagItems()}
+    function sellItem(id){const i=state.placed.findIndex(v=>v.uid===id);if(i<0)return;const it=state.placed[i],d=itemDef(it.itemId),val=Math.max(1,Math.round(d.sell*(1+(it.tier-1)*1.2)));state.gold+=val;state.placed.splice(i,1);if(selectedUid===id)selectedUid=null;addLog("売却: "+d.name+" +"+val+"G");renderBagItems();updateHud()}
+    function autoMerge(){let c=false;for(let tier=1;tier<MAX_TIER;tier++){const g=new Map;for(const it of state.placed){if(it.tier!==tier)continue;const k=it.itemId+":"+it.tier;if(!g.has(k))g.set(k,[]);g.get(k).push(it)}for(const arr of g.values())while(arr.length>=3){const a=arr.shift(),b=arr.shift(),d=arr.shift();state.placed=state.placed.filter(x=>x.uid!==b.uid&&x.uid!==d.uid);a.tier+=1;c=true;addLog("合成: "+itemDef(a.itemId).name+" が T"+a.tier)}}if(c)renderBagItems();return c}
+    function manualMerge(){if(!autoMerge())addLog("合成できる組み合わせがない");updateHud()}
+    function expandBag(){if(fighting)return;if(rowsNow()>=MAX_ROWS){addLog("これ以上は拡張できない");return}const cost=bagExpandCost();if(state.gold<cost){addLog("ゴールド不足");return}state.gold-=cost;state.bagAdd+=1;addLog("バッグを拡張した: 8x"+rowsNow());applyBoardRows();renderCells();renderBagItems();updateHud()}
+    function freeCells(){let u=0;for(const it of state.placed)u+=it.w*it.h;return BAG_COLS*rowsNow()-u}
+    function updateHud(){els.round.textContent=state.round;els.phase.textContent=state.phase;els.gold.textContent=state.gold;els.hp.textContent=Math.max(0,Math.round(state.hp));els.wins.textContent=state.wins;els.losses.textContent=state.losses;els.free.textContent=freeCells();els.lockBtn.textContent="ショップ固定 "+(state.shopLocked?"ON":"OFF");els.bagBtn.textContent=rowsNow()>=MAX_ROWS?"バッグ最大":"バッグ拡張 ("+bagExpandCost()+"G)"}
+    function updatePending(){if(!pendingBuy){els.pending.textContent="ショップで選んでバッグをクリック。Rで回転。";return}const d=itemDef(pendingBuy.itemId),dm=dims(d,pendingBuy.rotated);els.pending.textContent="配置待ち: "+d.name+" / T"+pendingBuy.tier+" / "+dm.w+"x"+dm.h+" / "+pendingBuy.value+"G"}
+    function renderCells(){els.cells.innerHTML="";for(let y=0;y<rowsNow();y++)for(let x=0;x<BAG_COLS;x++){const cell=document.createElement("div");cell.className="cell";cell.onclick=()=>pendingBuy&&placePendingAt(x,y);cell.ondragover=(e)=>{e.preventDefault();if(dragShopSid){const row=state.shop.find(s=>s.sid===dragShopSid);if(!row)return;const d=itemDef(row.itemId),dm=dims(d,row.rotated);cell.classList.add(canPlaceAt(x,y,dm.w,dm.h)?"ok":"ng");return}if(!dragUid)return;const s=state.placed.find(v=>v.uid===dragUid);if(!s)return;cell.classList.add(canPlaceAt(x,y,s.w,s.h,s.uid)?"ok":"ng")};cell.ondragleave=()=>cell.classList.remove("ok","ng");cell.ondrop=(e)=>{e.preventDefault();cell.classList.remove("ok","ng");if(fighting)return;if(dragShopSid){const row=state.shop.find(s=>s.sid===dragShopSid);if(row){pendingBuy=row;placePendingAt(x,y)}dragShopSid=null;return}if(!dragUid)return;moveItem(dragUid,x,y);dragUid=null};els.cells.appendChild(cell)}}
+    function renderBagItems(){els.items.innerHTML="";for(const it of state.placed){const d=itemDef(it.itemId),dom=document.createElement("div");dom.className="item t"+it.tier+(sellMode?" sell":"")+(selectedUid===it.uid?" sel":"");dom.draggable=!fighting;dom.style.left=(it.x*(CELL+GAP))+"px";dom.style.top=(it.y*(CELL+GAP))+"px";dom.style.width=(it.w*CELL+(it.w-1)*GAP)+"px";dom.style.height=(it.h*CELL+(it.h-1)*GAP)+"px";dom.innerHTML="<div>"+d.icon+"</div><div class='name'>"+d.name+"</div><div class='meta'>T"+it.tier+" "+it.w+"x"+it.h+"</div>";dom.ondragstart=()=>{dragUid=it.uid;selectedUid=it.uid};dom.onclick=()=>{if(fighting)return;if(sellMode){sellItem(it.uid);return}selectedUid=selectedUid===it.uid?null:it.uid;renderBagItems()};els.items.appendChild(dom)}}
+    function renderShop(){els.shop.innerHTML="";for(const row of state.shop){const d=itemDef(row.itemId),dm=dims(d,row.rotated),card=document.createElement("div");card.className="shop-card"+(pendingBuy&&pendingBuy.sid===row.sid?" sel":"");card.draggable=!fighting;card.ondragstart=()=>{dragShopSid=row.sid;pendingBuy=row;selectedUid=null;updatePending()};card.ondragend=()=>{dragShopSid=null};card.innerHTML="<div class='top'><span>"+d.icon+" "+d.name+"</span><span>"+row.value+"G</span></div><div>"+d.tags.map(t=>"<span class='tag'>"+tagLabel(t)+"</span>").join("")+"</div><div class='meta-txt'>"+d.desc+"<br>サイズ: "+dm.w+"x"+dm.h+" / "+row.rarity+" / T"+row.tier+"</div>";const btn=document.createElement("button");btn.textContent=pendingBuy&&pendingBuy.sid===row.sid?"選択中":"選ぶ";btn.className=pendingBuy&&pendingBuy.sid===row.sid?"alt":"";btn.onclick=()=>{pendingBuy=row;selectedUid=null;renderShop();renderBagItems();updatePending()};card.appendChild(btn);els.shop.appendChild(card)}}
+    function buildStats(){const o={maxHp:40+(state.round-1)*2,hp:0,armor:0,regen:0,thorns:0,haste:1,burstHeal:0,burstUsed:false,bleed:0,poison:0,poisonAura:0,weapons:[]};for(const it of state.placed){const d=itemDef(it.itemId),m=it.tier===3?2.25:it.tier===2?1.55:1;o.maxHp+=(d.hp||0)*m;o.armor+=(d.armor||0)*m;o.regen+=(d.regen||0)*m;o.thorns+=(d.thorns||0)*m;o.haste+=(d.haste||0)*m;o.burstHeal+=(d.burstHeal||0)*m;o.poisonAura+=(d.poisonAura||0)*m;if(d.tags.includes("weapon"))o.weapons.push({uid:it.uid,itemId:it.itemId,name:d.name,atk:(d.atk||0)*m,cd:d.cd||1,timer:d.cd||1,crit:d.crit||0,critMul:d.critMul||1.75,multi:d.multi||0,bleed:(d.bleed||0)*m,poison:(d.poison||0)*m,armorPen:d.armorPen||0})}
+      for(const w of o.weapons){const s=state.placed.find(x=>x.uid===w.uid);if(!s)continue;for(const p of state.placed){if(p.uid===s.uid||!near(s,p))continue;const d=itemDef(p.itemId),m=p.tier===3?1.8:p.tier===2?1.35:1;if(d.weaponBuff)w.atk+=d.weaponBuff*m;if(d.bowBuff&&w.itemId==="bow")w.cd*=Math.max(.38,1-d.bowBuff*m);if(d.poisonBuff)w.poison+=d.poisonBuff*m}}
+      if(!o.weapons.length)o.weapons.push({uid:"fist",itemId:"fist",name:"こぶし",atk:2,cd:.95,timer:.95,crit:.02,critMul:1.5,multi:0,bleed:0,poison:0,armorPen:0});
+      o.haste=Math.max(.72,Math.min(2.6,o.haste));o.hp=o.maxHp;return o}
+    function createEnemy(){const r=state.round,e={name:"敵 R"+r,maxHp:26+r*5.1+Math.floor(Math.random()*5),hp:0,armor:.7+r*.42+Math.random()*1.6,regen:r>=7?Math.random()*.55:0,thorns:r>=9?Math.floor(Math.random()*2):0,haste:1+Math.min(.28,r*.03),burstHeal:r>=9?5+Math.floor(r*.35):0,burstUsed:false,bleed:0,poison:0,weapons:[]};const n=r<6?1:r<12?2:3;for(let i=0;i<n;i++)e.weapons.push({uid:"e"+i,name:"敵武器",atk:2.9+r*.78+Math.random()*1.05,cd:Math.max(.64,1.2-r*.012+Math.random()*.12),timer:1});e.hp=e.maxHp;return e}
+    function setBars(p,e){els.pStat.textContent=p.hp.toFixed(1)+" / "+p.maxHp.toFixed(0);els.eStat.textContent=e.hp.toFixed(1)+" / "+e.maxHp.toFixed(0);els.pBar.style.width=Math.max(0,Math.min(100,p.hp/p.maxHp*100))+"%";els.eBar.style.width=Math.max(0,Math.min(100,e.hp/e.maxHp*100))+"%"}
+    const prepIncome=r=>4+Math.floor(r*.45);
+    async function runBattle(){if(fighting)return;if(state.hp<=0){addLog("HPが0。リセットして再開してね。");return}fighting=true;state.phase="戦闘";pendingBuy=null;selectedUid=null;renderShop();renderBagItems();updatePending();updateHud();clearLog();
+      const p=buildStats();p.maxHp=Math.min(p.maxHp,state.maxHp+40);p.hp=Math.min(state.hp,p.maxHp);const e=createEnemy();addLog("=== ラウンド "+state.round+" ===");addLog("あなた 武器"+p.weapons.length+" 防御"+p.armor.toFixed(1));addLog("敵 "+e.name+" 防御"+e.armor.toFixed(1));setBars(p,e);
+      const dt=.1;let t=0;while(p.hp>0&&e.hp>0&&t<90){await sleep(80);t+=dt;p.hp=Math.min(p.maxHp,p.hp+p.regen*dt);e.hp=Math.min(e.maxHp,e.hp+e.regen*dt);if(p.poisonAura>0)e.poison+=p.poisonAura*dt;p.hp-=Math.max(0,p.bleed*dt)+Math.max(0,p.poison*dt*.7);e.hp-=Math.max(0,e.bleed*dt)+Math.max(0,e.poison*dt*.7);p.bleed=Math.max(0,p.bleed-.32*dt);e.bleed=Math.max(0,e.bleed-.32*dt);p.poison=Math.max(0,p.poison-.22*dt);e.poison=Math.max(0,e.poison-.22*dt);
+        if(!p.burstUsed&&p.burstHeal>0&&p.hp<=p.maxHp*.5){p.hp=Math.min(p.maxHp,p.hp+p.burstHeal);p.burstUsed=true;addLog("あなた ポーション発動 +"+p.burstHeal.toFixed(1))}
+        if(!e.burstUsed&&e.burstHeal>0&&e.hp<=e.maxHp*.5){e.hp=Math.min(e.maxHp,e.hp+e.burstHeal);e.burstUsed=true;addLog("敵 回復発動 +"+e.burstHeal.toFixed(1))}
+        for(const w of p.weapons){w.timer-=dt;if(w.timer>0||e.hp<=0)continue;const hits=Math.random()<w.multi?2:1;for(let i=0;i<hits&&e.hp>0;i++){const c=Math.random()<w.crit,b=w.atk*(c?w.critMul:1),d=dmgArmor(b,e.armor,w.armorPen);e.hp-=d;if(w.bleed>0)e.bleed+=w.bleed;if(w.poison>0)e.poison+=w.poison;if(e.thorns>0){p.hp-=e.thorns;addLog("反射! あなた -"+e.thorns.toFixed(1))}addLog("あなた "+w.name+" "+d.toFixed(1)+(c?" クリティカル":"")+(w.poison>0?" 毒":""))}w.timer+=Math.max(.14,w.cd/p.haste)}
+        for(const w of e.weapons){w.timer-=dt;if(w.timer>0||p.hp<=0)continue;const d=dmgArmor(w.atk,p.armor,.05);p.hp-=d;if(Math.random()<.09)p.bleed+=.45;if(Math.random()<.08)p.poison+=.35;if(p.thorns>0){e.hp-=p.thorns;addLog("反射! 敵 -"+p.thorns.toFixed(1))}addLog("敵攻撃 "+d.toFixed(1));w.timer+=Math.max(.2,w.cd/e.haste)}
+        p.hp=Math.max(0,p.hp);e.hp=Math.max(0,e.hp);setBars(p,e)}
+      if(p.hp>0&&e.hp<=0){const reward=prepIncome(state.round)+3;state.wins++;state.gold+=reward;addLog("勝利! +"+reward+"G")}else{const ratio=e.hp/e.maxHp,loss=Math.max(2,Math.ceil(state.round*.8+ratio*3)),pity=2+Math.floor(state.round*.45);state.losses++;state.hp-=loss;state.gold+=pity;addLog("敗北... HP-"+loss+" / +"+pity+"G")}
+      state.round++;state.maxHp=40+(state.round-1)*2;state.hp=Math.max(0,Math.min(state.maxHp,p.hp+2));state.phase="準備";if(state.hp<=0){state.hp=0;addLog("=== ゲームオーバー ===")}else{const prep=prepIncome(state.round);state.gold+=prep;addLog("準備ゴールド +"+prep)}
+      rollShop(false);updateHud();renderShop();updatePending();fighting=false}
+    function toggleSellMode(){if(fighting)return;sellMode=!sellMode;selectedUid=null;els.sellBtn.textContent="売却モード "+(sellMode?"ON":"OFF");renderBagItems()}
+    function toggleShopLock(){if(fighting)return;state.shopLocked=!state.shopLocked;updateHud()}
+    function resetGame(){state=initState();fighting=false;sellMode=false;dragUid=null;selectedUid=null;pendingBuy=null;clearLog();addLog("ゲーム開始");applyBoardRows();rollShop(true);renderCells();renderBagItems();renderShop();updatePending();updateHud();setBars({hp:1,maxHp:1},{hp:1,maxHp:1});els.pStat.textContent="0 / 0";els.eStat.textContent="0 / 0";els.sellBtn.textContent="売却モード OFF"}
+    addEventListener("keydown",e=>{const k=(e.key||"").toLowerCase();if(!(e.code==="KeyR"||k==="r"||k==="ｒ")||fighting)return;e.preventDefault();if(rotatePending())return;rotateSelected()});
+    els.fightBtn.onclick=runBattle;els.mergeBtn.onclick=manualMerge;els.sellBtn.onclick=toggleSellMode;els.rerollBtn.onclick=rerollShop;els.lockBtn.onclick=toggleShopLock;els.bagBtn.onclick=expandBag;els.resetBtn.onclick=resetGame;
+    resetGame();
+  </script>
+</body>
+</html>
